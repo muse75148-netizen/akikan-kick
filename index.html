@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>空き缶キック 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  :root{
+    --bg:#cfe3e8;--bg-deep:#a9c6cf;--panel:#ffffff;--ink:#1d2a30;--ink-soft:#4c626b;
+    --line:#9db8c0;--accent:#e2483d;--accent-dark:#b92f26;--green:#2e7d5b;--gold:#f2b234;
+    --chip:#eef4f5;--shadow:0 10px 30px rgba(23,48,58,.18);--track:#dbe7ea;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#10181d;--bg-deep:#0a1116;--panel:#1b262d;--ink:#eef5f6;--ink-soft:#a9bfc6;--line:#38505a;--accent:#ff6a5e;--accent-dark:#e2483d;--green:#4cb286;--gold:#ffc44d;--chip:#24333b;--shadow:0 10px 30px rgba(0,0,0,.45);--track:#2b3f47}
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;background:radial-gradient(900px 480px at 85% -10%,rgba(255,255,255,.35),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg-deep));color:var(--ink);min-height:100vh}
+  .wrap{max-width:1020px;margin:0 auto;padding:14px 14px 28px}
+  .hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:10px}
+  .stage-name{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:clamp(1.15rem,3.4vw,1.55rem);display:flex;align-items:baseline;gap:10px;min-width:0}
+  .stage-name .no{font-size:.78rem;font-weight:700;color:#fff;background:var(--accent);border-radius:999px;padding:3px 10px;white-space:nowrap;transform:translateY(-2px)}
+  .badge3d{font-size:.72rem;font-weight:900;color:#fff;background:#2b6cb0;border-radius:999px;padding:3px 9px;white-space:nowrap;transform:translateY(-2px)}
+  .stats{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .stat{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:5px 12px;font-size:.85rem;font-weight:700;color:var(--ink-soft);display:flex;gap:6px;align-items:baseline}
+  .stat b{font-family:"Zen Maru Gothic",sans-serif;font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
+  .stat .stars{color:var(--gold);letter-spacing:1px}
+  .beat-dot{width:11px;height:11px;border-radius:50%;background:var(--line);display:inline-block;align-self:center;transition:transform .08s,background .08s}
+  .beat-dot.on{background:var(--accent);transform:scale(1.45)}
+  .stage-frame{position:relative;background:#22303a;border-radius:20px;padding:8px;box-shadow:var(--shadow)}
+  .gl-box{position:relative;border-radius:13px;overflow:hidden;line-height:0;background:#87b5c9;aspect-ratio:16/10}
+  .gl-box canvas{width:100%!important;height:100%!important;display:block;touch-action:none;cursor:grab}
+  .gl-box canvas:active{cursor:grabbing}
+  .bubble{position:absolute;left:50%;top:14px;transform:translateX(-50%) rotate(-1.5deg);background:#fff;color:#24333a;font-family:"Zen Maru Gothic",sans-serif;font-weight:700;font-size:clamp(.85rem,2.6vw,1rem);padding:8px 16px;border-radius:999px;border:2px solid #24333a;box-shadow:0 4px 0 rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;line-height:1.4;z-index:5}
+  .bubble.show{opacity:1}
+  /* gauges overlay */
+  .gauges{position:absolute;left:12px;bottom:12px;z-index:4;display:flex;flex-direction:column;gap:7px;line-height:1.3;pointer-events:none}
+  .gauge{background:rgba(14,24,30,.72);color:#fff;border-radius:11px;padding:7px 11px;min-width:172px;backdrop-filter:blur(3px)}
+  .gauge .glabel{display:flex;justify-content:space-between;font-size:.72rem;font-weight:700;letter-spacing:.04em;opacity:.95}
+  .gauge .glabel b{font-variant-numeric:tabular-nums;font-size:.8rem}
+  .gbar{height:9px;background:rgba(255,255,255,.22);border-radius:99px;margin-top:5px;overflow:hidden}
+  .gfill{height:100%;width:0%;border-radius:99px;background:var(--gold);transition:width .05s linear}
+  .gfill.ang{background:#63c7e6}
+  .gfill.hot{background:var(--accent)}
+  .hint3d{position:absolute;right:12px;bottom:12px;z-index:4;background:rgba(14,24,30,.66);color:#fff;font-size:.74rem;font-weight:700;border-radius:99px;padding:6px 12px;line-height:1.3;pointer-events:none}
+  .clear-panel{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(16,26,31,.55);line-height:1.5;padding:16px;z-index:6}
+  .clear-panel.show{display:flex}
+  .clear-card{background:var(--panel);color:var(--ink);border-radius:18px;border:2.5px solid var(--ink);box-shadow:0 8px 0 rgba(0,0,0,.25);padding:22px 26px 20px;text-align:center;max-width:420px;width:100%}
+  .clear-card .goal-word{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:clamp(1.7rem,6vw,2.4rem);color:var(--green);letter-spacing:.06em}
+  .clear-card .big-stars{font-size:1.9rem;color:var(--gold);letter-spacing:6px;margin:2px 0 4px}
+  .clear-card .big-stars .off{color:var(--line)}
+  .clear-card .can-quote{font-family:"Zen Maru Gothic",sans-serif;font-weight:700;color:var(--ink-soft);margin:4px 0 10px}
+  .clear-card .result-line{font-weight:700;font-size:.95rem;margin-bottom:16px}
+  .clear-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .btn{font-family:"Zen Maru Gothic",sans-serif;font-weight:700;font-size:.95rem;border-radius:999px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);padding:8px 18px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.22)}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+  .btn.primary{background:var(--accent);border-color:var(--accent-dark);color:#fff}
+  .btn.small{font-size:.85rem;padding:6px 14px}
+  .btn.on{background:var(--ink);color:#fff}
+  /* loft panel */
+  .loft{margin-top:12px;background:var(--panel);border:2px solid var(--ink);border-radius:16px;padding:12px 16px 14px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+  .loft-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .loft-title{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:1rem;display:flex;align-items:center;gap:8px}
+  .loft-title .icon{font-size:1.15rem}
+  .loft-deg{margin-left:auto;font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:1.25rem;color:#2b6cb0;font-variant-numeric:tabular-nums}
+  .loft-deg small{font-size:.75rem;color:var(--ink-soft);font-weight:700}
+  .loft-row{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+  .loft-row .end{font-size:.78rem;font-weight:700;color:var(--ink-soft);white-space:nowrap}
+  input[type="range"]{flex:1;min-width:150px;-webkit-appearance:none;appearance:none;height:14px;border-radius:99px;background:linear-gradient(90deg,#8ec9e8,#f2b234,#e2483d);outline:none;border:2px solid var(--ink);cursor:pointer}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.25);cursor:grab}
+  input[type="range"]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--ink);cursor:grab}
+  .presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+  .preset{font-family:"Zen Maru Gothic",sans-serif;font-weight:700;font-size:.85rem;border-radius:999px;border:2px solid var(--line);background:var(--chip);color:var(--ink-soft);padding:6px 14px;cursor:pointer;min-height:2.4rem}
+  .preset.current{background:#2b6cb0;border-color:#1d4e79;color:#fff}
+  .loft-note{font-size:.8rem;color:var(--ink-soft);margin-top:8px;line-height:1.6}
+  /* kick bar */
+  .kickbar{margin-top:12px;text-align:center}
+  #kickBtn{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:clamp(1.1rem,3.6vw,1.35rem);width:100%;max-width:560px;padding:16px 24px;border-radius:999px;border:3px solid var(--accent-dark);background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 6px 0 var(--accent-dark);user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+  #kickBtn:active{box-shadow:0 2px 0 var(--accent-dark)}
+  #kickBtn.charging{filter:brightness(1.12) saturate(1.2)}
+  #kickBtn:disabled{opacity:.45;cursor:default;box-shadow:0 3px 0 var(--accent-dark)}
+  .kick-help{font-size:.82rem;color:var(--ink-soft);margin-top:8px;line-height:1.6}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  .stage-chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-family:"Zen Maru Gothic",sans-serif;font-weight:700;min-width:44px;min-height:40px;padding:6px 10px;border-radius:12px;border:2px solid var(--line);background:var(--chip);color:var(--ink-soft);cursor:pointer;font-size:.92rem}
+  .chip.current{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip .mark{color:var(--gold)}
+  .controls .spacer{flex:1}
+  .howto{margin-top:14px;background:var(--panel);border:1.5px dashed var(--line);border-radius:14px;padding:12px 16px;font-size:.9rem;color:var(--ink-soft);line-height:1.75}
+  .howto b{color:var(--ink)}
+  .howto .key{display:inline-block;background:var(--chip);border:1.5px solid var(--line);border-bottom-width:3px;border-radius:7px;padding:0 8px;font-weight:700;color:var(--ink);font-size:.82rem}
+  #errBox{position:absolute;inset:auto 12px 12px 12px;z-index:9;background:#7a1f1a;color:#fff;border-radius:10px;padding:10px 14px;font-size:.85rem;line-height:1.5;display:none}
+  /* ad placeholders (swap in real ad code later — see AD config in the script) */
+  .ad-tag{font-size:.62rem;font-weight:900;letter-spacing:.22em;border:1.5px solid currentColor;border-radius:6px;padding:1px 7px;opacity:.75}
+  .ad-banner{margin-top:14px;border:2px dashed var(--line);border-radius:14px;background:var(--chip);color:var(--ink-soft);min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 14px;text-align:center}
+  .ad-banner .ad-main{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:.98rem;color:var(--ink)}
+  .ad-banner .ad-sub{font-size:.75rem}
+  .ad-inter{position:fixed;inset:0;z-index:60;background:rgba(10,18,22,.74);display:none;align-items:center;justify-content:center;padding:18px}
+  .ad-inter.show{display:flex}
+  .ad-inter-card{background:var(--panel);color:var(--ink);border-radius:18px;border:2.5px solid var(--ink);box-shadow:0 8px 0 rgba(0,0,0,.25);max-width:460px;width:100%;padding:16px 18px 18px;text-align:center}
+  .ad-inter-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .ad-count{font-size:.8rem;font-weight:700;color:var(--ink-soft)}
+  .ad-inter-slot{border:2px dashed var(--line);border-radius:12px;background:var(--chip);color:var(--ink-soft);min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px}
+  .ad-inter-slot .ad-main{font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:1.05rem;color:var(--ink)}
+  .ad-inter-slot .ad-sub{font-size:.78rem}
+  .ad-close-btn{margin-top:14px;width:100%}
+  .ad-close-btn:disabled{opacity:.45;cursor:default}
+  @media (max-width:560px){ .gauges{left:8px;bottom:8px}.gauge{min-width:138px;padding:6px 9px}.hint3d{display:none}.gl-box{aspect-ratio:4/3.4} }
+  @media (prefers-reduced-motion:reduce){ .bubble,.btn{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud" aria-live="polite">
+    <div class="stage-name"><span class="no" id="stageNo">STAGE 1</span><span id="stageTitle">はじまりの公園</span><span class="badge3d">一人称3D</span></div>
+    <div class="stats">
+      <div class="stat"><span class="beat-dot" id="beatDot" aria-hidden="true"></span>♪ <b id="bpmLabel">120</b></div>
+      <div class="stat">キック <b id="kickCount">0</b> 回</div>
+      <div class="stat">目安 <b id="parCount">2</b> 回</div>
+      <div class="stat">タイム <b id="timeCount">0:00</b></div>
+      <div class="stat">スター合計 <span class="stars" id="totalStars">★ 0 / 90</span></div>
+    </div>
+  </div>
+
+  <div class="stage-frame">
+    <div class="gl-box" id="glBox">
+      <div class="bubble" id="bubble">ありがとう…</div>
+      <div class="gauges" aria-hidden="true">
+        <div class="gauge"><div class="glabel"><span>パワー（ボタンを長押し）</span><b id="powerVal">0%</b></div><div class="gbar"><div class="gfill" id="powerFill"></div></div></div>
+        <div class="gauge"><div class="glabel"><span>角度（高さ）</span><b id="angleVal">18°</b></div><div class="gbar"><div class="gfill ang" id="angleFill"></div></div></div>
+      </div>
+      <div class="hint3d">ドラッグで方向・高さ ／ 赤いボタンを長押しでキック</div>
+      <div id="errBox"></div>
+      <div class="clear-panel" id="clearPanel">
+        <div class="clear-card">
+          <div class="goal-word">ゴミ箱イン！</div>
+          <div class="big-stars" id="clearStars">★★★</div>
+          <p class="can-quote" id="canQuote">缶「ありがとう…」</p>
+          <p class="result-line" id="clearResult">2キック ・ 0:07</p>
+          <div class="clear-actions">
+            <button class="btn" id="retryBtn" type="button">もう一回</button>
+            <button class="btn primary" id="nextBtn" type="button">次のステージへ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kick bar: hold to charge power, release to kick -->
+  <div class="kickbar">
+    <button id="kickBtn" type="button">長押しでパワー → 離してキック！</button>
+    <div class="kick-help">まず画面をドラッグして<b>方向</b>（左右）と<b>高さ</b>（上下）を決めてから、ボタンを長押し。ゲージがたまったら離してキック！ ためすぎるとゲージは戻ってくるので、タイミングが大事。スペースキーでも同じ操作ができます。</div>
+  </div>
+
+  <!-- Loft / height control -->
+  <div class="loft" aria-label="蹴る高さの調整">
+    <div class="loft-top">
+      <div class="loft-title"><span class="icon" aria-hidden="true">↗</span> 蹴る高さ・角度</div>
+      <div class="loft-deg"><span id="loftDeg">18</span>° <small id="loftWord">ふつうの高さ</small></div>
+    </div>
+    <div class="loft-row">
+      <span class="end">🥫 低く転がす<br>0°</span>
+      <input type="range" id="loftRange" min="0" max="60" step="1" value="18" aria-label="打ち上げ角度（0度から60度）" />
+      <span class="end">高く蹴り上げる<br>60°</span>
+    </div>
+    <div class="presets" role="group" aria-label="高さプリセット">
+      <button class="preset" type="button" data-deg="0">⚽ 低く転がす（0°）</button>
+      <button class="preset current" type="button" data-deg="18">ふつう（18°）</button>
+      <button class="preset" type="button" data-deg="35">高め（35°）</button>
+      <button class="preset" type="button" data-deg="55">🚀 高く蹴り上げる（55°）</button>
+    </div>
+    <p class="loft-note">角度を上げるほど缶は高く飛び、<b>ベンチ・猫・コーンなど低い障害物を飛び越えられます</b>。ただし飛びすぎるとゴミ箱も通り過ぎます。画面を<b>上下にドラッグ</b>しても角度は変わります。白い点線はパワー55%のときの軌道の目安で、ボタンを長押ししている間は、たまったパワーに合わせて軌道が伸びていきます。キーボードの <span style="font-weight:700">W / S</span> でも角度を変えられます。</p>
+  </div>
+
+  <div class="controls">
+    <div class="stage-chips" id="stageChips" role="group" aria-label="ステージ選択"></div>
+    <div class="spacer"></div>
+    <button class="btn small" id="resetBtn" type="button">↺ 最初から</button>
+    <button class="btn small" id="musicBtn" type="button" aria-pressed="false">♪ リズム音楽：OFF</button>
+    <button class="btn small" id="soundBtn" type="button">効果音：ON</button>
+  </div>
+
+  <!-- ▼ バナー広告枠（プレースホルダー）: 審査・ID取得後、AdSense等のコードはこの枠内へ差し込む（スクリプト末尾の AD 設定も参照） -->
+  <div class="ad-banner" id="adBanner" data-ad-slot="banner" aria-label="広告枠">
+    <span class="ad-tag">広告</span>
+    <div class="ad-main">ここにバナー広告が入ります</div>
+    <div class="ad-sub">バナー広告枠（レスポンシブ）</div>
+  </div>
+
+  <div class="howto">
+    <b>あそびかた（一人称3D版）：</b>少し後ろに引いた一人称視点で、足元には自分の靴が見えます。キックすると足が振れて缶を蹴り出すので、「人が蹴っている」感覚でコースを見渡せます。画面を<span class="key">ドラッグ</span>すると視点が回って<b>方向</b>が変わり、<b>上下ドラッグ</b>で蹴る<b>高さ</b>も変わります（下の青いバーでも調整OK）。
+    方向が決まったら、赤い<span class="key">キックボタン</span>を<b>長押し</b>してパワーをため、ちょうどいいところで<b>離す</b>とキック！ ためすぎるとゲージは戻ってくるのでタイミングが大事です。蹴ったあとは視線が缶を追いかけ、止まったら次のキック位置に視点が移ります。0°は地面を転がり、角度が大きいほど高く舞い上がって低い障害物を飛び越えます。
+    寝ている猫やカラス、将棋盤にぶつかると跳ね返ります。<b>水たまり</b>は滑って止まりにくく、<b>段ボール</b>の上はすぐ止まります。
+    <b>♪ リズム音楽</b>をONにすると120 BPMのビートに合わせて障害物やゴミ箱がプルプル振動します。キック数が目安以下なら ★★★。
+    ステージは<b>全30面</b>。序盤は今まで通り入りやすく、進むほどカラスが速く・多くなり、ゲートの隙間は狭くなり、ゴミ箱の手前に水たまりや番人が立ちはだかります。終盤は理不尽一歩手前の激ムズです。
+    そして<b>ゴミ箱の入口はシビア仕様</b>になりました：フタで入口が狭められていて、<b>金のリングの内側（中心近く）に缶が低く入ったときだけ</b>ゴールです。縁に乗った・かすめただけでは入りません。転がし入れるか、真上から落とすのが確実です。
+  </div>
+</div>
+
+<!-- インタースティシャル広告枠（プレースホルダー）: ステージの区切りで表示 -->
+<div class="ad-inter" id="adInter" role="dialog" aria-modal="true" aria-label="広告">
+  <div class="ad-inter-card">
+    <div class="ad-inter-head"><span class="ad-tag">広告</span><span class="ad-count" id="adCount">あと 3 秒で閉じられます</span></div>
+    <!-- ▼ 実広告コードの差し込み先（スクリプト末尾の AD 設定も参照） -->
+    <div class="ad-inter-slot" id="adInterSlot" data-ad-slot="interstitial">
+      <div class="ad-main">ここに広告が表示されます</div>
+      <div class="ad-sub">インタースティシャル広告枠（ステージの区切りに表示）</div>
+    </div>
+    <button class="btn primary ad-close-btn" id="adClose" type="button" disabled>広告を閉じる</button>
+  </div>
+</div>
+
+<script src="assets/three.min.js"></script>
+<script>
+"use strict";
+window.addEventListener("error", function(e){
+  var b=document.getElementById("errBox"); if(b){ b.style.display="block"; b.textContent="表示エラー: "+(e.message||"WebGLを読み込めませんでした"); }
+});
+
+/* ============ Stage data (same layout as 2D version, 960x560 coords) ============ */
+var STAGES=[
+ {title:"はじまりの公園",par:2,start:{x:90,y:280},bin:{x:852,y:244},obstacles:[
+   {kind:"cat",x:470,y:168,r:36,label:"寝てる猫"},
+   {kind:"rect",x:400,y:372,w:150,h:26,label:"ベンチ",color:0x8a6844,height:0.55},
+   {kind:"puddle",x:660,y:380,rx:78,ry:40},
+   {kind:"cone",x:640,y:150,r:20,label:"カラーコーン"},
+   {kind:"cone",x:250,y:462,r:20,label:"カラーコーン"}]},
+ {title:"カラスの縄張り",par:3,start:{x:90,y:90},bin:{x:852,y:400},obstacles:[
+   {kind:"crow",x1:330,y1:120,x2:330,y2:430,r:24,speed:0.7,label:"カラス"},
+   {kind:"crow",x1:610,y1:440,x2:610,y2:130,r:24,speed:0.95,label:"カラス"},
+   {kind:"rect",x:440,y:250,w:26,h:150,label:"ポール",color:0x7d8a90,height:1.7},
+   {kind:"cone",x:200,y:330,r:20,label:"カラーコーン"},
+   {kind:"cone",x:770,y:96,r:20,label:"カラーコーン"},
+   {kind:"crow",x1:180,y1:205,x2:790,y2:205,r:24,speed:0.55,label:"カラス"},
+   {kind:"puddle",x:716,y:478,rx:66,ry:32}]},
+ {title:"自転車置き場",par:4,start:{x:90,y:460},bin:{x:852,y:70},obstacles:[
+   {kind:"tire",x:300,y:330,r:34,label:"タイヤ"},{kind:"tire",x:430,y:180,r:34,label:"タイヤ"},
+   {kind:"tire",x:590,y:360,r:34,label:"タイヤ"},{kind:"tire",x:700,y:170,r:28,label:"タイヤ"},
+   {kind:"card",x:480,y:400,w:150,h:90},
+   {kind:"rect",x:180,y:120,w:130,h:24,label:"駐輪ブロック",color:0x7d8a90,height:0.5},
+   {kind:"crow",x1:782,y1:110,x2:782,y2:450,r:24,speed:0.7,label:"カラス"},
+   {kind:"tire",x:170,y:300,r:28,label:"タイヤ"},
+   {kind:"cone",x:640,y:478,r:20,label:"カラーコーン"}]},
+ {title:"おじいちゃんの将棋盤",par:4,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"rect",x:395,y:175,w:170,h:210,label:"将棋盤",color:0xd9a960,shogi:true,height:0.85},
+   {kind:"cat",x:250,y:130,r:34,label:"寝てる猫"},{kind:"cat",x:712,y:428,r:34,label:"寝てる猫"},
+   {kind:"puddle",x:250,y:420,rx:80,ry:38},{kind:"puddle",x:712,y:140,rx:80,ry:38},
+   {kind:"crow",x1:628,y1:80,x2:628,y2:480,r:24,speed:0.75,label:"カラス"},
+   {kind:"cone",x:150,y:280,r:20,label:"カラーコーン"},
+   {kind:"cone",x:828,y:470,r:20,label:"カラーコーン"}]},
+ {title:"商店街ラストスパート",par:5,start:{x:80,y:280},bin:{x:860,y:252},obstacles:[
+   {kind:"rect",x:220,y:60,w:26,h:190,label:"のぼり旗",color:0xc2504a,height:1.9},
+   {kind:"rect",x:220,y:330,w:26,h:170,label:"のぼり旗",color:0x3f7fbf,height:1.9},
+   {kind:"crow",x1:420,y1:110,x2:420,y2:450,r:24,speed:0.9,label:"カラス"},
+   {kind:"tire",x:560,y:170,r:32,label:"タイヤ"},{kind:"cat",x:590,y:410,r:36,label:"寝てる猫"},
+   {kind:"card",x:640,y:60,w:130,h:84},{kind:"puddle",x:730,y:420,rx:74,ry:36},
+   {kind:"crow",x1:648,y1:120,x2:648,y2:450,r:24,speed:0.8,label:"カラス"},
+   {kind:"tire",x:330,y:470,r:30,label:"タイヤ"},
+   {kind:"cone",x:700,y:262,r:20,label:"カラーコーン"},
+   {kind:"cone",x:800,y:392,r:20,label:"カラーコーン"}]},
+ {title:"真夜中の公園",par:6,start:{x:80,y:280},bin:{x:860,y:252},obstacles:[
+   {kind:"rect",x:300,y:56,w:26,h:184,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:300,y:330,w:26,h:174,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"crow",x1:472,y1:96,x2:472,y2:464,r:24,speed:1.0,label:"カラス"},
+   {kind:"crow",x1:580,y1:150,x2:828,y2:150,r:24,speed:0.8,label:"カラス"},
+   {kind:"card",x:540,y:56,w:120,h:80},
+   {kind:"tire",x:596,y:386,r:32,label:"タイヤ"},
+   {kind:"cat",x:672,y:452,r:36,label:"寝てる猫"},
+   {kind:"puddle",x:762,y:336,rx:68,ry:33},
+   {kind:"cone",x:806,y:196,r:20,label:"カラーコーン"}]},
+ {title:"ベンチだらけの広場",par:3,start:{x:90,y:280},bin:{x:852,y:244},obstacles:[
+   {kind:"rect",x:300,y:150,w:150,h:26,label:"ベンチ",color:0x8a6844,height:0.55},
+   {kind:"rect",x:300,y:390,w:150,h:26,label:"ベンチ",color:0x8a6844,height:0.55},
+   {kind:"rect",x:560,y:260,w:150,h:26,label:"ベンチ",color:0x8a6844,height:0.55},
+   {kind:"cat",x:480,y:430,r:34,label:"寝てる猫"},
+   {kind:"cone",x:660,y:120,r:20,label:"カラーコーン"},
+   {kind:"puddle",x:700,y:470,rx:66,ry:32}]},
+ {title:"カラスの縄張り・改",par:3,start:{x:90,y:90},bin:{x:852,y:460},obstacles:[
+   {kind:"crow",x1:300,y1:110,x2:300,y2:450,r:24,speed:0.85,label:"カラス"},
+   {kind:"crow",x1:560,y1:440,x2:560,y2:100,r:24,speed:1.0,label:"カラス"},
+   {kind:"crow",x1:200,y1:280,x2:760,y2:280,r:24,speed:0.7,label:"カラス"},
+   {kind:"cone",x:450,y:140,r:20,label:"カラーコーン"},
+   {kind:"cone",x:450,y:420,r:20,label:"カラーコーン"},
+   {kind:"tire",x:700,y:300,r:30,label:"タイヤ"}]},
+ {title:"タイヤの迷路",par:4,start:{x:90,y:460},bin:{x:852,y:90},obstacles:[
+   {kind:"tire",x:260,y:360,r:34,label:"タイヤ"},{kind:"tire",x:260,y:180,r:34,label:"タイヤ"},
+   {kind:"tire",x:430,y:460,r:30,label:"タイヤ"},{kind:"tire",x:430,y:260,r:34,label:"タイヤ"},
+   {kind:"tire",x:430,y:80,r:30,label:"タイヤ"},{kind:"tire",x:600,y:360,r:34,label:"タイヤ"},
+   {kind:"tire",x:600,y:170,r:30,label:"タイヤ"},{kind:"tire",x:740,y:450,r:28,label:"タイヤ"},
+   {kind:"card",x:540,y:440,w:120,h:70},
+   {kind:"cone",x:180,y:280,r:20,label:"カラーコーン"}]},
+ {title:"水たまりロード",par:4,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"puddle",x:280,y:280,rx:85,ry:95},
+   {kind:"puddle",x:470,y:150,rx:70,ry:60},
+   {kind:"puddle",x:470,y:410,rx:70,ry:60},
+   {kind:"puddle",x:660,y:280,rx:80,ry:80},
+   {kind:"cone",x:380,y:280,r:20,label:"カラーコーン"},
+   {kind:"cat",x:590,y:470,r:32,label:"寝てる猫"},
+   {kind:"tire",x:590,y:90,r:30,label:"タイヤ"}]},
+ {title:"将棋盤ふたつ",par:4,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"rect",x:300,y:80,w:150,h:170,label:"将棋盤",color:0xd9a960,shogi:true,height:0.85},
+   {kind:"rect",x:300,y:310,w:150,h:170,label:"将棋盤",color:0xd9a960,shogi:true,height:0.85},
+   {kind:"crow",x1:620,y1:90,x2:620,y2:470,r:24,speed:0.8,label:"カラス"},
+   {kind:"puddle",x:740,y:140,rx:60,ry:30},
+   {kind:"puddle",x:740,y:420,rx:60,ry:30},
+   {kind:"cone",x:520,y:280,r:20,label:"カラーコーン"}]},
+ {title:"段ボール工場",par:4,start:{x:90,y:120},bin:{x:852,y:440},obstacles:[
+   {kind:"card",x:260,y:240,w:150,h:95},
+   {kind:"card",x:470,y:80,w:140,h:90},
+   {kind:"card",x:470,y:380,w:140,h:90},
+   {kind:"card",x:660,y:230,w:150,h:95},
+   {kind:"cone",x:380,y:440,r:20,label:"カラーコーン"},
+   {kind:"cone",x:380,y:120,r:20,label:"カラーコーン"},
+   {kind:"crow",x1:180,y1:505,x2:780,y2:505,r:24,speed:0.75,label:"カラス"}]},
+ {title:"コーンのスラローム",par:4,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"cone",x:240,y:160,r:20,label:"カラーコーン"},{kind:"cone",x:240,y:400,r:20,label:"カラーコーン"},
+   {kind:"cone",x:400,y:280,r:20,label:"カラーコーン"},{kind:"cone",x:560,y:160,r:20,label:"カラーコーン"},
+   {kind:"cone",x:560,y:400,r:20,label:"カラーコーン"},{kind:"cone",x:720,y:280,r:20,label:"カラーコーン"},
+   {kind:"cone",x:320,y:460,r:20,label:"カラーコーン"},{kind:"cone",x:640,y:100,r:20,label:"カラーコーン"},
+   {kind:"puddle",x:480,y:470,rx:60,ry:28},
+   {kind:"cat",x:810,y:120,r:30,label:"寝てる猫"}]},
+ {title:"猫の昼寝会場",par:4,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"cat",x:280,y:150,r:36,label:"寝てる猫"},{kind:"cat",x:280,y:410,r:36,label:"寝てる猫"},
+   {kind:"cat",x:470,y:280,r:38,label:"寝てる猫"},
+   {kind:"cat",x:640,y:150,r:36,label:"寝てる猫"},{kind:"cat",x:640,y:410,r:36,label:"寝てる猫"},
+   {kind:"cone",x:760,y:470,r:20,label:"カラーコーン"},
+   {kind:"puddle",x:130,y:478,rx:55,ry:26}]},
+ {title:"商店街の裏路地",par:5,start:{x:80,y:280},bin:{x:860,y:252},obstacles:[
+   {kind:"rect",x:300,y:10,w:26,h:210,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:300,y:340,w:26,h:210,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:580,y:110,w:26,h:210,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:580,y:440,w:26,h:110,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"crow",x1:450,y1:100,x2:450,y2:460,r:24,speed:0.9,label:"カラス"},
+   {kind:"tire",x:720,y:140,r:30,label:"タイヤ"},
+   {kind:"cat",x:720,y:420,r:34,label:"寝てる猫"}]},
+ {title:"カラスの高速道路",par:5,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"crow",x1:180,y1:150,x2:800,y2:150,r:24,speed:1.15,label:"カラス"},
+   {kind:"crow",x1:800,y1:280,x2:180,y2:280,r:24,speed:1.25,label:"カラス"},
+   {kind:"crow",x1:180,y1:410,x2:800,y2:410,r:24,speed:1.15,label:"カラス"},
+   {kind:"cone",x:480,y:80,r:20,label:"カラーコーン"},
+   {kind:"cone",x:480,y:480,r:20,label:"カラーコーン"},
+   {kind:"puddle",x:770,y:280,rx:55,ry:45}]},
+ {title:"タイヤと将棋の城",par:5,start:{x:90,y:90},bin:{x:852,y:470},obstacles:[
+   {kind:"rect",x:400,y:190,w:170,h:180,label:"将棋盤",color:0xd9a960,shogi:true,height:0.85},
+   {kind:"tire",x:280,y:120,r:32,label:"タイヤ"},{kind:"tire",x:280,y:440,r:32,label:"タイヤ"},
+   {kind:"tire",x:620,y:120,r:32,label:"タイヤ"},{kind:"tire",x:620,y:440,r:32,label:"タイヤ"},
+   {kind:"crow",x1:770,y1:80,x2:770,y2:480,r:24,speed:0.95,label:"カラス"},
+   {kind:"card",x:120,y:240,w:110,h:80}]},
+ {title:"真夜中の自転車置き場",par:5,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"rect",x:240,y:120,w:130,h:24,label:"駐輪ブロック",color:0x7d8a90,height:0.5},
+   {kind:"rect",x:240,y:420,w:130,h:24,label:"駐輪ブロック",color:0x7d8a90,height:0.5},
+   {kind:"rect",x:480,y:120,w:130,h:24,label:"駐輪ブロック",color:0x7d8a90,height:0.5},
+   {kind:"rect",x:480,y:420,w:130,h:24,label:"駐輪ブロック",color:0x7d8a90,height:0.5},
+   {kind:"rect",x:700,y:250,w:24,h:140,label:"ポール",color:0x7d8a90,height:1.7},
+   {kind:"tire",x:380,y:280,r:34,label:"タイヤ"},
+   {kind:"tire",x:610,y:280,r:30,label:"タイヤ"},
+   {kind:"crow",x1:200,y1:45,x2:760,y2:45,r:24,speed:1.0,label:"カラス"}]},
+ {title:"ゲートラッシュ",par:5,start:{x:80,y:280},bin:{x:860,y:252},obstacles:[
+   {kind:"rect",x:260,y:10,w:26,h:190,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:260,y:360,w:26,h:190,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:470,y:110,w:26,h:200,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:470,y:410,w:26,h:140,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:680,y:10,w:26,h:140,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:680,y:250,w:26,h:300,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"crow",x1:570,y1:90,x2:570,y2:470,r:24,speed:1.0,label:"カラス"},
+   {kind:"cone",x:790,y:120,r:20,label:"カラーコーン"}]},
+ {title:"水たまりと段ボール",par:5,start:{x:90,y:460},bin:{x:852,y:90},obstacles:[
+   {kind:"puddle",x:300,y:300,rx:90,ry:70},
+   {kind:"puddle",x:560,y:160,rx:80,ry:60},
+   {kind:"puddle",x:700,y:420,rx:75,ry:55},
+   {kind:"card",x:420,y:420,w:140,h:85},
+   {kind:"card",x:640,y:240,w:130,h:85},
+   {kind:"cat",x:200,y:120,r:34,label:"寝てる猫"},
+   {kind:"crow",x1:800,y1:120,x2:800,y2:460,r:24,speed:0.9,label:"カラス"}]},
+ {title:"カラス包囲網",par:6,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"crow",x1:300,y1:90,x2:300,y2:470,r:24,speed:1.1,label:"カラス"},
+   {kind:"crow",x1:520,y1:470,x2:520,y2:90,r:24,speed:1.2,label:"カラス"},
+   {kind:"crow",x1:180,y1:140,x2:780,y2:140,r:24,speed:1.0,label:"カラス"},
+   {kind:"crow",x1:780,y1:420,x2:180,y2:420,r:24,speed:1.0,label:"カラス"},
+   {kind:"cone",x:410,y:280,r:20,label:"カラーコーン"},
+   {kind:"tire",x:660,y:280,r:30,label:"タイヤ"},
+   {kind:"puddle",x:770,y:280,rx:50,ry:40}]},
+ {title:"将棋盤の回廊",par:6,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"rect",x:260,y:60,w:150,h:170,label:"将棋盤",color:0xd9a960,shogi:true,height:0.85},
+   {kind:"rect",x:260,y:330,w:150,h:170,label:"将棋盤",color:0xd9a960,shogi:true,height:0.85},
+   {kind:"rect",x:560,y:60,w:150,h:170,label:"将棋盤",color:0xd9a960,shogi:true,height:0.85},
+   {kind:"rect",x:560,y:330,w:150,h:170,label:"将棋盤",color:0xd9a960,shogi:true,height:0.85},
+   {kind:"crow",x1:485,y1:80,x2:485,y2:480,r:24,speed:1.05,label:"カラス"},
+   {kind:"cat",x:770,y:140,r:32,label:"寝てる猫"},
+   {kind:"cat",x:770,y:430,r:32,label:"寝てる猫"}]},
+ {title:"最終試練への門",par:6,start:{x:80,y:280},bin:{x:860,y:252},obstacles:[
+   {kind:"rect",x:300,y:10,w:26,h:225,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:300,y:325,w:26,h:225,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:600,y:100,w:26,h:225,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:600,y:415,w:26,h:135,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"crow",x1:450,y1:80,x2:450,y2:480,r:24,speed:1.15,label:"カラス"},
+   {kind:"puddle",x:740,y:290,rx:58,ry:34},
+   {kind:"tire",x:160,y:120,r:28,label:"タイヤ"},
+   {kind:"tire",x:160,y:440,r:28,label:"タイヤ"}]},
+ {title:"猫まみれ",par:6,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"cat",x:250,y:140,r:36,label:"寝てる猫"},{kind:"cat",x:250,y:420,r:36,label:"寝てる猫"},
+   {kind:"cat",x:430,y:280,r:38,label:"寝てる猫"},
+   {kind:"cat",x:600,y:140,r:36,label:"寝てる猫"},{kind:"cat",x:600,y:420,r:36,label:"寝てる猫"},
+   {kind:"cat",x:760,y:280,r:34,label:"寝てる猫"},
+   {kind:"cone",x:340,y:470,r:20,label:"カラーコーン"},
+   {kind:"cone",x:520,y:90,r:20,label:"カラーコーン"},
+   {kind:"card",x:330,y:430,w:110,h:70}]},
+ {title:"高速カラス地帯",par:6,start:{x:90,y:90},bin:{x:852,y:470},obstacles:[
+   {kind:"crow",x1:280,y1:80,x2:280,y2:480,r:24,speed:1.3,label:"カラス"},
+   {kind:"crow",x1:500,y1:480,x2:500,y2:80,r:24,speed:1.4,label:"カラス"},
+   {kind:"crow",x1:720,y1:80,x2:720,y2:480,r:24,speed:1.3,label:"カラス"},
+   {kind:"crow",x1:170,y1:280,x2:790,y2:280,r:24,speed:1.2,label:"カラス"},
+   {kind:"cone",x:390,y:140,r:20,label:"カラーコーン"},
+   {kind:"cone",x:390,y:430,r:20,label:"カラーコーン"},
+   {kind:"cone",x:610,y:90,r:20,label:"カラーコーン"},
+   {kind:"tire",x:610,y:330,r:30,label:"タイヤ"}]},
+ {title:"タイヤ迷宮・極",par:7,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"tire",x:240,y:140,r:34,label:"タイヤ"},{kind:"tire",x:240,y:300,r:34,label:"タイヤ"},
+   {kind:"tire",x:240,y:460,r:34,label:"タイヤ"},{kind:"tire",x:410,y:220,r:34,label:"タイヤ"},
+   {kind:"tire",x:410,y:380,r:34,label:"タイヤ"},{kind:"tire",x:410,y:60,r:30,label:"タイヤ"},
+   {kind:"tire",x:580,y:140,r:34,label:"タイヤ"},{kind:"tire",x:580,y:300,r:34,label:"タイヤ"},
+   {kind:"tire",x:580,y:460,r:34,label:"タイヤ"},{kind:"tire",x:740,y:220,r:32,label:"タイヤ"},
+   {kind:"tire",x:740,y:380,r:32,label:"タイヤ"},
+   {kind:"crow",x1:150,y1:520,x2:810,y2:520,r:24,speed:1.1,label:"カラス"}]},
+ {title:"二重ゲートと水たまり",par:7,start:{x:80,y:280},bin:{x:860,y:252},obstacles:[
+   {kind:"rect",x:280,y:10,w:26,h:230,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:280,y:320,w:26,h:230,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:560,y:90,w:26,h:230,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:560,y:400,w:26,h:150,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"puddle",x:420,y:280,rx:70,ry:55},
+   {kind:"puddle",x:730,y:290,rx:60,ry:36},
+   {kind:"crow",x1:700,y1:100,x2:700,y2:460,r:24,speed:1.2,label:"カラス"},
+   {kind:"cat",x:420,y:80,r:32,label:"寝てる猫"},
+   {kind:"cat",x:420,y:480,r:32,label:"寝てる猫"}]},
+ {title:"カラス・オールスター",par:7,start:{x:90,y:280},bin:{x:852,y:280},obstacles:[
+   {kind:"crow",x1:250,y1:70,x2:250,y2:490,r:24,speed:1.3,label:"カラス"},
+   {kind:"crow",x1:430,y1:490,x2:430,y2:70,r:24,speed:1.4,label:"カラス"},
+   {kind:"crow",x1:610,y1:70,x2:610,y2:490,r:24,speed:1.3,label:"カラス"},
+   {kind:"crow",x1:160,y1:110,x2:800,y2:110,r:24,speed:1.2,label:"カラス"},
+   {kind:"crow",x1:800,y1:450,x2:160,y2:450,r:24,speed:1.2,label:"カラス"},
+   {kind:"cone",x:340,y:280,r:20,label:"カラーコーン"},
+   {kind:"cone",x:520,y:280,r:20,label:"カラーコーン"},
+   {kind:"tire",x:740,y:280,r:30,label:"タイヤ"}]},
+ {title:"ラストゲート",par:7,start:{x:80,y:280},bin:{x:860,y:252},obstacles:[
+   {kind:"rect",x:270,y:10,w:26,h:245,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:270,y:325,w:26,h:225,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:520,y:80,w:26,h:245,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:520,y:395,w:26,h:155,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:740,y:10,w:26,h:200,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:740,y:300,w:26,h:250,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"crow",x1:400,y1:80,x2:400,y2:480,r:24,speed:1.25,label:"カラス"},
+   {kind:"puddle",x:650,y:290,rx:55,ry:32},
+   {kind:"cat",x:640,y:120,r:32,label:"寝てる猫"}]},
+ {title:"最終決戦・極夜の公園",par:8,start:{x:80,y:280},bin:{x:860,y:252},obstacles:[
+   {kind:"rect",x:280,y:10,w:26,h:245,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"rect",x:280,y:325,w:26,h:225,label:"ポール",color:0x7d8a90,height:1.9},
+   {kind:"crow",x1:460,y1:70,x2:460,y2:490,r:24,speed:1.4,label:"カラス"},
+   {kind:"crow",x1:560,y1:140,x2:830,y2:140,r:24,speed:1.3,label:"カラス"},
+   {kind:"crow",x1:700,y1:490,x2:700,y2:70,r:24,speed:1.35,label:"カラス"},
+   {kind:"card",x:520,y:50,w:120,h:80},
+   {kind:"tire",x:590,y:390,r:32,label:"タイヤ"},
+   {kind:"cat",x:660,y:460,r:36,label:"寝てる猫"},
+   {kind:"puddle",x:770,y:330,rx:62,ry:32},
+   {kind:"cone",x:800,y:190,r:20,label:"カラーコーン"},
+   {kind:"cone",x:380,y:470,r:20,label:"カラーコーン"}]}
+];
+var QUOTES=["ありがとう…","やっと眠れる…","次はペットボトルも頼む","いい蹴りっぷりだった…","分別、大事…","カラスには内緒で…","あと少しで賞味期限だった…","世界は、ちょっとだけキレイになった"];
+
+/* world mapping: 960x560 -> 18 x 10.5 units */
+var S=53.33;
+function wx(x){return (x-480)/S} function wz(y){return (y-280)/S} function wr(v){return v/S}
+var FIELD={x:9.0,z:5.25};
+var CAN_R=0.30, GRAV=19;
+
+/* ============ State ============ */
+var stageIdx=0, cleared=[], bestStars=[];
+STAGES.forEach(function(){ cleared.push(false); bestStars.push(0); });
+var can, kicks, elapsed, timerOn, clearedStage, stageTime=0;
+var loftDeg=18;
+var aimYaw=0; /* aim direction in world (0 = +x) */
+var charging=false, chargeStart=0, chargePower=0;
+var camMode="aim"; /* aim | follow */
+var snapCam=true;
+var lookCur=null; /* smoothed lookAt target (THREE.Vector3, set in init) */
+var soundOn=true, musicOn=false;
+var footGroup=null, footInner=null, kickAnimT=-1, pendingKick=null, pendingLaunched=false, kickBase={x:0,z:0,yaw:0};
+var beatPulse=0, beatCount=0;
+
+var el={};
+["stageNo","stageTitle","kickCount","parCount","timeCount","totalStars","bubble","clearPanel","clearStars","canQuote","clearResult","nextBtn","stageChips","loftRange","loftDeg","loftWord","powerFill","powerVal","angleFill","angleVal","beatDot","musicBtn","kickBtn","adInter","adClose","adCount"].forEach(function(id){el[id]=document.getElementById(id)});
+
+/* ============ Audio: SFX + rhythm loop ============ */
+var AC=null;
+function audio(){ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}} if(AC&&AC.state==="suspended")AC.resume(); return AC; }
+function blip(f,d,type,v,slide){ if(!soundOn)return; var ac=audio(); if(!ac)return; var o=ac.createOscillator(),g=ac.createGain(); o.type=type||"sine"; o.frequency.setValueAtTime(f,ac.currentTime); if(slide)o.frequency.exponentialRampToValueAtTime(slide,ac.currentTime+d); g.gain.setValueAtTime(v||0.12,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+d); }
+function clank(strength){ if(!soundOn)return; var ac=audio(); if(!ac)return; [2093,2637,3520].forEach(function(f,i){ var o=ac.createOscillator(),g=ac.createGain(); o.type="square"; o.frequency.value=f*(0.94+Math.random()*0.12); var v=Math.min(0.14,0.03+strength*0.02)/(i+1); g.gain.setValueAtTime(v,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.09+i*0.03); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+0.16); }); }
+function goalJingle(){ if(!soundOn&&!musicOn)return; [523,659,784,1047].forEach(function(f,i){ setTimeout(function(){ var was=soundOn; soundOn=true; blip(f,0.22,"triangle",0.13); soundOn=was; },i*95); }); }
+
+/* Rhythm engine: 120 BPM, lookahead scheduler */
+var BPM=120, beatDur=60/BPM, nextBeatTime=0, beatTimer=null;
+var bassNotes=[130.81,164.81,196.00,220.00,196.00,164.81,146.83,164.81]; /* C E G A G E D E */
+function drumKick(t){ var ac=AC; var o=ac.createOscillator(),g=ac.createGain(); o.type="sine"; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(45,t+0.12); g.gain.setValueAtTime(0.5,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.16); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.18); }
+function hat(t,open){ var ac=AC; var len=open?0.09:0.04; var buf=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate); var d=buf.getChannelData(0); for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length); var src=ac.createBufferSource(); src.buffer=buf; var f=ac.createBiquadFilter(); f.type="highpass"; f.frequency.value=7000; var g=ac.createGain(); g.gain.value=open?0.12:0.07; src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t); }
+function bass(t,freq){ var ac=AC; var o=ac.createOscillator(),g=ac.createGain(); o.type="triangle"; o.frequency.value=freq; g.gain.setValueAtTime(0.16,t); g.gain.exponentialRampToValueAtTime(0.001,t+beatDur*0.9); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+beatDur); }
+function scheduleBeat(n,t){ drumKick(t); bass(t,bassNotes[n%8]); hat(t+beatDur/2,false); if(n%2===1)hat(t,true); }
+function musicTick(){ if(!musicOn||!AC)return; while(nextBeatTime < AC.currentTime + 0.18){ scheduleBeat(beatCount,nextBeatTime); /* visual pulse timed via performance clock mapping below */ pendingBeats.push({n:beatCount, at: performance.now() + (nextBeatTime-AC.currentTime)*1000}); beatCount++; nextBeatTime+=beatDur; } }
+var pendingBeats=[];
+function startMusic(){ var ac=audio(); if(!ac)return; musicOn=true; beatCount=0; nextBeatTime=ac.currentTime+0.06; beatTimer=setInterval(musicTick,40); el.musicBtn.textContent="♪ リズム音楽：ON"; el.musicBtn.classList.add("on"); el.musicBtn.setAttribute("aria-pressed","true"); }
+function stopMusic(){ musicOn=false; if(beatTimer)clearInterval(beatTimer); pendingBeats=[]; el.musicBtn.textContent="♪ リズム音楽：OFF"; el.musicBtn.classList.remove("on"); el.musicBtn.setAttribute("aria-pressed","false"); el.beatDot.classList.remove("on"); }
+
+/* ============ Three.js scene ============ */
+var container=document.getElementById("glBox");
+var renderer, scene, camera, canMesh, canGroup, binGroup, trajLine, aimArrow;
+var obstacleMeshes=[], pulseTargets=[], confetti=[];
+var groundMat;
+var reduced=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function makeLabel(text,scale){
+  var c=document.createElement("canvas"); c.width=256; c.height=64; var g=c.getContext("2d");
+  g.fillStyle="rgba(20,30,35,0.82)"; var w=g.measureText(text).width;
+  g.beginPath(); var r=28; g.roundRect ? g.roundRect(28,8,200,48,r) : g.rect(28,8,200,48); g.fill();
+  g.fillStyle="#fff"; g.font="700 26px 'Zen Maru Gothic',sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(text,128,33);
+  var tex=new THREE.CanvasTexture(c); tex.anisotropy=4;
+  var m=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false});
+  var sp=new THREE.Sprite(m); sp.scale.set(1.9*(scale||1),0.48*(scale||1),1); return sp;
+}
+function canTexture(){
+  var c=document.createElement("canvas"); c.width=256; c.height=128; var g=c.getContext("2d");
+  g.fillStyle="#d7dee1"; g.fillRect(0,0,256,128);
+  g.fillStyle="#e2483d"; g.fillRect(0,34,256,60);
+  g.fillStyle="#fff"; g.fillRect(0,58,256,10);
+  g.fillStyle="#fff"; g.font="900 30px sans-serif"; g.textAlign="center"; g.fillText("COLA",128,52);
+  g.fillStyle="#9aa6ab"; g.fillRect(0,0,256,10); g.fillRect(0,118,256,10);
+  var t=new THREE.CanvasTexture(c); return t;
+}
+function shogiTexture(){
+  var c=document.createElement("canvas"); c.width=256; c.height=256; var g=c.getContext("2d");
+  g.fillStyle="#d9a960"; g.fillRect(0,0,256,256); g.strokeStyle="rgba(90,55,15,0.55)"; g.lineWidth=2;
+  for(var i=1;i<6;i++){g.beginPath();g.moveTo(256/6*i,8);g.lineTo(256/6*i,248);g.stroke();}
+  for(var j=1;j<7;j++){g.beginPath();g.moveTo(8,256/7*j);g.lineTo(248,256/7*j);g.stroke();}
+  g.fillStyle="#7a4b16"; g.font="900 44px sans-serif"; g.textAlign="center"; g.fillText("王",86,110); g.fillText("歩",170,180);
+  return new THREE.CanvasTexture(c);
+}
+function mat(color,rough,metal){ return new THREE.MeshStandardMaterial({color:color,roughness:rough==null?0.75:rough,metalness:metal||0}); }
+
+function buildCan(){
+  canGroup=new THREE.Group();
+  var body=new THREE.Mesh(new THREE.CylinderGeometry(CAN_R,CAN_R,0.52,28), new THREE.MeshStandardMaterial({map:canTexture(),roughness:0.32,metalness:0.75}));
+  body.castShadow=true; canGroup.add(body);
+  var top=new THREE.Mesh(new THREE.CylinderGeometry(CAN_R*0.82,CAN_R*0.82,0.04,28), mat(0xe9edef,0.25,0.9));
+  top.position.y=0.28; canGroup.add(top);
+  var tab=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.03,0.16), mat(0xb9c2c6,0.3,0.9));
+  tab.position.y=0.31; canGroup.add(tab);
+  canMesh=canGroup; scene.add(canGroup);
+}
+function buildBin(bx,bz){
+  binGroup=new THREE.Group();
+  var body=new THREE.Mesh(new THREE.CylinderGeometry(0.78,0.66,1.05,24,1,true), new THREE.MeshStandardMaterial({color:0x2e7d5b,roughness:0.55,metalness:0.25,side:THREE.DoubleSide}));
+  body.position.y=0.53; body.castShadow=true; binGroup.add(body);
+  var bottom=new THREE.Mesh(new THREE.CircleGeometry(0.66,24), mat(0x173527,0.9)); bottom.rotation.x=-Math.PI/2; bottom.position.y=0.03; binGroup.add(bottom);
+  var inner=new THREE.Mesh(new THREE.CircleGeometry(0.38,24), mat(0x0d2018,1)); inner.rotation.x=-Math.PI/2; inner.position.y=0.92; binGroup.add(inner);
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(0.78,0.07,10,28), mat(0x24503c,0.4,0.4)); rim.rotation.x=Math.PI/2; rim.position.y=1.05; binGroup.add(rim);
+  /* severe mode: a lid plate narrows the real opening to the gold ring (r=0.38) */
+  var plate=new THREE.Mesh(new THREE.RingGeometry(0.38,0.88,28), new THREE.MeshStandardMaterial({color:0x24503c,roughness:0.5,metalness:0.3,side:THREE.DoubleSide}));
+  plate.rotation.x=-Math.PI/2; plate.position.y=1.06; binGroup.add(plate);
+  var strictRing=new THREE.Mesh(new THREE.TorusGeometry(0.38,0.035,8,28), new THREE.MeshBasicMaterial({color:0xf2b234}));
+  strictRing.rotation.x=Math.PI/2; strictRing.position.y=1.07; strictRing.name="strictRing"; binGroup.add(strictRing);
+  var glow=new THREE.Mesh(new THREE.CircleGeometry(1.25,28), new THREE.MeshBasicMaterial({color:0xf2b234,transparent:true,opacity:0.28,depthWrite:false}));
+  glow.rotation.x=-Math.PI/2; glow.position.y=0.02; glow.name="glow"; binGroup.add(glow);
+  var label=makeLabel("ゴミ箱",1); label.position.set(0,1.75,0); binGroup.add(label);
+  var goal=makeLabel("▼ GOAL",0.9); goal.position.set(0,2.25,0); binGroup.add(goal);
+  binGroup.position.set(bx,0,bz); scene.add(binGroup); pulseTargets.push(binGroup);
+}
+function buildObstacle(o){
+  var grp=new THREE.Group(); var x=wx(o.x||((o.x1+o.x2)/2)), z=wz(o.y||((o.y1+o.y2)/2));
+  var height=0.6;
+  if(o.kind==="puddle"){
+    var m=new THREE.Mesh(new THREE.CircleGeometry(1,26), new THREE.MeshStandardMaterial({color:0x5ea8d8,transparent:true,opacity:0.55,roughness:0.15,metalness:0.1}));
+    m.rotation.x=-Math.PI/2; m.scale.set(wr(o.rx),wr(o.ry),1); m.position.y=0.015; grp.add(m);
+    var lb=makeLabel("水たまり・滑る",0.8); lb.position.set(0,0.55,wr(o.ry)+0.35); grp.add(lb); height=0;
+  } else if(o.kind==="card"){
+    var w=wr(o.w),d=wr(o.h);
+    var b=new THREE.Mesh(new THREE.BoxGeometry(w,0.14,d), mat(0xc8a06b,0.9)); b.position.y=0.07; b.castShadow=true; b.receiveShadow=true; grp.add(b);
+    var lb2=makeLabel("段ボール・止まる",0.8); lb2.position.set(0,0.6,d/2+0.3); grp.add(lb2);
+    grp.position.set(wx(o.x+o.w/2),0,wz(o.y+o.h/2)); height=0.14;
+    grp.userData={obs:o,height:height}; scene.add(grp); obstacleMeshes.push(grp); return grp;
+  } else if(o.kind==="rect"){
+    var w2=wr(o.w),d2=wr(o.h); height=o.height||0.6;
+    var topMat=o.shogi? new THREE.MeshStandardMaterial({map:shogiTexture(),roughness:0.8}) : mat(o.color,0.7);
+    var b2=new THREE.Mesh(new THREE.BoxGeometry(w2,height,d2), o.shogi? topMat : mat(o.color,0.7));
+    b2.position.y=height/2; b2.castShadow=true; b2.receiveShadow=true; grp.add(b2);
+    var lb3=makeLabel(o.label,0.85); lb3.position.set(0,height+0.42,d2/2+0.15); grp.add(lb3);
+    grp.position.set(wx(o.x+o.w/2),0,wz(o.y+o.h/2));
+  } else if(o.kind==="tire"){
+    height=0.42; var r=wr(o.r);
+    var t=new THREE.Mesh(new THREE.TorusGeometry(r*0.78,r*0.30,12,26), mat(0x2c3134,0.85)); t.rotation.x=Math.PI/2; t.position.y=0.22; t.castShadow=true; grp.add(t);
+    var lb4=makeLabel(o.label,0.8); lb4.position.set(0,0.85,r+0.3); grp.add(lb4); grp.position.set(x,0,z);
+  } else if(o.kind==="cone"){
+    height=0.72; var r2=wr(o.r);
+    var cone=new THREE.Mesh(new THREE.ConeGeometry(r2,0.72,20), mat(0xe86a2a,0.6)); cone.position.y=0.36; cone.castShadow=true; grp.add(cone);
+    var band=new THREE.Mesh(new THREE.TorusGeometry(r2*0.55,0.045,8,20), mat(0xffffff,0.5)); band.rotation.x=Math.PI/2; band.position.y=0.34; grp.add(band);
+    var base=new THREE.Mesh(new THREE.BoxGeometry(r2*2.1,0.06,r2*2.1), mat(0xd95f22,0.7)); base.position.y=0.03; grp.add(base);
+    var lb5=makeLabel(o.label,0.8); lb5.position.set(0,1.05,r2+0.3); grp.add(lb5); grp.position.set(x,0,z);
+  } else if(o.kind==="cat"){
+    height=0.62; var r3=wr(o.r);
+    var body=new THREE.Mesh(new THREE.SphereGeometry(r3,22,16), mat(0xeda95c,0.9)); body.scale.set(1.25,0.62,0.95); body.position.y=r3*0.5; body.castShadow=true; grp.add(body);
+    var head=new THREE.Mesh(new THREE.SphereGeometry(r3*0.52,18,14), mat(0xf2b26b,0.9)); head.position.set(r3*0.95,r3*0.55,0); head.castShadow=true; grp.add(head);
+    [-1,1].forEach(function(s){ var ear=new THREE.Mesh(new THREE.ConeGeometry(r3*0.18,0.28,8), mat(0xeda95c,0.9)); ear.position.set(r3*0.95+s*r3*0.22, r3*0.55+r3*0.48, s*r3*0.05); ear.rotation.z=s*-0.2; grp.add(ear); });
+    var tailCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-r3*1.1,0.12,0.1),new THREE.Vector3(-r3*1.5,0.3,0.3),new THREE.Vector3(-r3*1.35,0.62,0.15)]);
+    var tail=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,10,0.07,8), mat(0xd98e4a,0.9)); grp.add(tail);
+    var zz=makeLabel("Z z z …",0.7); zz.position.set(r3+0.5,1.15,0); grp.add(zz);
+    var lb6=makeLabel(o.label,0.85); lb6.position.set(0,1.0,r3+0.45); grp.add(lb6); grp.position.set(x,0,z); pulseTargets.push(grp);
+  } else if(o.kind==="crow"){
+    height=0.85; var r4=wr(o.r);
+    var body2=new THREE.Mesh(new THREE.SphereGeometry(r4,18,14), mat(0x22262b,0.7)); body2.position.y=r4*0.95; body2.castShadow=true; grp.add(body2);
+    var head2=new THREE.Mesh(new THREE.SphereGeometry(r4*0.52,14,12), mat(0x22262b,0.7)); head2.position.set(r4*0.55,r4*1.45,0); grp.add(head2);
+    var beak=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.34,10), mat(0xf2b234,0.5)); beak.rotation.z=-Math.PI/2; beak.position.set(r4*0.55+0.3,r4*1.45,0); grp.add(beak);
+    var legL=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,r4*0.7,6), mat(0x555555,0.6)); legL.position.set(0,r4*0.35,0.1); grp.add(legL);
+    var legR=legL.clone(); legR.position.z=-0.1; grp.add(legR);
+    var lb7=makeLabel(o.label,0.8); lb7.position.set(0,1.45,r4+0.35); grp.add(lb7); grp.position.set(x,0,z); pulseTargets.push(grp);
+  }
+  grp.userData={obs:o,height:height};
+  scene.add(grp); obstacleMeshes.push(grp); return grp;
+}
+function buildFoot(){
+  /* the player's own shoe + leg, visible at the bottom of the first-person view */
+  footGroup=new THREE.Group(); footInner=new THREE.Group(); footGroup.add(footInner);
+  var sole=new THREE.Mesh(new THREE.BoxGeometry(0.66,0.09,0.26), mat(0xf4f4f4,0.55)); sole.position.y=0.05; sole.castShadow=true; footInner.add(sole);
+  var upper=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.17,0.24), mat(0x33549e,0.65)); upper.position.set(-0.07,0.17,0); upper.castShadow=true; footInner.add(upper);
+  var toe=new THREE.Mesh(new THREE.SphereGeometry(0.14,12,10), mat(0x33549e,0.65)); toe.scale.set(1.15,0.72,0.92); toe.position.set(0.26,0.12,0); footInner.add(toe);
+  var lace=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.03,0.16), mat(0xffffff,0.5)); lace.position.set(0.02,0.27,0); footInner.add(lace);
+  var sock=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.11,0.22,10), mat(0xffffff,0.8)); sock.position.set(-0.15,0.33,0); sock.rotation.z=0.6; footInner.add(sock);
+  var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.105,1.2,10), mat(0x39434a,0.9)); leg.position.set(-0.4,0.68,0); leg.rotation.z=0.6; footInner.add(leg);
+  footGroup.visible=false; scene.add(footGroup);
+}
+function buildWorld(){
+  /* clear dynamic */
+  while(scene.children.length>0){ scene.remove(scene.children[0]); }
+  obstacleMeshes=[]; pulseTargets=[]; confetti=[];
+  /* lights */
+  var hemi=new THREE.HemisphereLight(0xcfe8ff,0x5c6b52,0.95); scene.add(hemi);
+  var sun=new THREE.DirectionalLight(0xfff1d6,1.55); sun.position.set(6,12,7); sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-11; sun.shadow.camera.right=11; sun.shadow.camera.top=9; sun.shadow.camera.bottom=-9; scene.add(sun);
+  var fill=new THREE.DirectionalLight(0xbcd8ff,0.35); fill.position.set(-7,6,-6); scene.add(fill);
+  /* no PMREM environment: keeps first load fast in software WebGL; lights carry the metal can */
+  /* surroundings: grass + ground */
+  var grass=new THREE.Mesh(new THREE.PlaneGeometry(70,44), mat(0x77a465,1)); grass.rotation.x=-Math.PI/2; grass.position.y=-0.04; grass.receiveShadow=true; scene.add(grass);
+  groundMat=mat(0x66767b,0.95);
+  var ground=new THREE.Mesh(new THREE.BoxGeometry(FIELD.x*2+0.7,0.08,FIELD.z*2+0.7), groundMat); ground.position.y=-0.02; ground.receiveShadow=true; scene.add(ground);
+  var border=new THREE.Mesh(new THREE.BoxGeometry(FIELD.x*2+0.95,0.05,FIELD.z*2+0.95), mat(0xe8e3d3,0.9)); border.position.y=-0.055; scene.add(border);
+  /* background trees + simple houses silhouettes */
+  [[-11,-6],[11,-6],[-12,3],[12,4],[0,-8.5],[-6,-8],[7,-8]].forEach(function(p,i){
+    var tree=new THREE.Group();
+    var trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.22,1.1,8), mat(0x7a5230,0.9)); trunk.position.y=0.55; tree.add(trunk);
+    var fol=new THREE.Mesh(new THREE.SphereGeometry(0.95+(i%3)*0.18,14,12), mat(i%2?0x4e7d46:0x5d8f52,0.95)); fol.position.y=1.7; fol.castShadow=true; tree.add(fol);
+    tree.position.set(p[0],0,p[1]); scene.add(tree);
+  });
+  [[-9,-9.5],[9.5,-9.5]].forEach(function(p,i){
+    var house=new THREE.Mesh(new THREE.BoxGeometry(3.4,1.9,2), mat(i?0xb8c4c9:0xc9b8a3,0.9)); house.position.set(p[0],0.95,p[1]); scene.add(house);
+    var roof=new THREE.Mesh(new THREE.ConeGeometry(2.5,1.0,4), mat(0x8a5a4a,0.9)); roof.position.set(p[0],2.4,p[1]); roof.rotation.y=Math.PI/4; scene.add(roof);
+  });
+  /* start marker */
+  var s=STAGES[stageIdx];
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(0.48,0.045,8,28), new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.75}));
+  ring.rotation.x=Math.PI/2; ring.position.set(wx(s.start.x),0.03,wz(s.start.y)); scene.add(ring);
+  var sl=makeLabel("START",0.8); sl.position.set(wx(s.start.x),0.7,wz(s.start.y)+0.75); scene.add(sl);
+  buildBin(wx(s.bin.x+36),wz(s.bin.y+36));
+  s.obstacles.forEach(buildObstacle);
+  buildCan();
+  buildFoot();
+  /* trajectory line */
+  var tg=new THREE.BufferGeometry(); tg.setAttribute("position",new THREE.BufferAttribute(new Float32Array(30*3),3));
+  trajLine=new THREE.Line(tg,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.9}));
+  trajLine.visible=false; trajLine.frustumCulled=false; scene.add(trajLine);
+  var ag=new THREE.ConeGeometry(0.16,0.42,12);
+  aimArrow=new THREE.Mesh(ag, mat(0xf2b234,0.4)); aimArrow.visible=false; scene.add(aimArrow);
+}
+function initThree(){
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
+  renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+  container.insertBefore(renderer.domElement, container.firstChild);
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0x87b5c9); scene.fog=new THREE.Fog(0x9fc3d4,26,46);
+  camera=new THREE.PerspectiveCamera(58,1.6,0.1,100);
+  camera.position.set(-9.5,1.2,0); camera.lookAt(0,0.3,0);
+  lookCur=new THREE.Vector3(0,0.3,0);
+  resize();
+  window.addEventListener("resize",resize);
+}
+function resize(){
+  if(!renderer)return; var w=container.clientWidth||640, h=container.clientHeight||400;
+  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+
+/* ============ Game logic ============ */
+function loadStage(i){
+  stageIdx=i; var s=STAGES[i];
+  can={x:wx(s.start.x),z:wz(s.start.y),y:0,vx:0,vz:0,vy:0,rx:0,rz:0,spin:0};
+  kicks=0; elapsed=0; timerOn=false; clearedStage=false;
+  charging=false; chargePower=0; camMode="aim"; snapCam=true;
+  kickAnimT=-1; pendingKick=null; pendingLaunched=false;
+  aimYaw=Math.atan2(wz(s.bin.y+36)-can.z, wx(s.bin.x+36)-can.x); /* start facing the bin */
+  if(el.kickBtn){ el.kickBtn.classList.remove("charging"); el.kickBtn.disabled=false; }
+  s.obstacles.forEach(function(o){ if(o.kind==="crow"){o._x=o.x1;o._y=o.y1;o.phase=Math.random()*6.28;} });
+  el.stageNo.textContent="STAGE "+(i+1); el.stageTitle.textContent=s.title; el.parCount.textContent=s.par;
+  el.clearPanel.classList.remove("show"); hideBubble(); buildWorld(); placeCan(); refreshHUD(); refreshChips(); updateLoftUI(); updateGauges();
+}
+function placeCan(){ if(!canGroup)return; canGroup.position.set(can.x, can.y+0.28, can.z); canGroup.rotation.set(can.rx,0,can.rz); }
+function refreshHUD(){ el.kickCount.textContent=kicks; var m=Math.floor(elapsed/60),sec=Math.floor(elapsed%60); el.timeCount.textContent=m+":"+(sec<10?"0":"")+sec; var total=bestStars.reduce(function(a,b){return a+b},0); el.totalStars.textContent="★ "+total+" / "+(STAGES.length*3); }
+function refreshChips(){ el.stageChips.innerHTML=""; STAGES.forEach(function(s,i){ var b=document.createElement("button"); b.type="button"; b.className="chip"+(i===stageIdx?" current":""); b.innerHTML=(i+1)+(cleared[i]?' <span class="mark">★</span>':""); b.setAttribute("aria-label","ステージ"+(i+1)+" "+s.title); b.addEventListener("click",function(){blip(660,0.05,"sine",0.05); loadStage(i);}); el.stageChips.appendChild(b); }); }
+function zoneAt(x,z){
+  var s=STAGES[stageIdx], zone="normal";
+  /* convert back to 2D coords for zone test */
+  var px=x*S+480, py=z*S+280;
+  s.obstacles.forEach(function(o){
+    if(o.kind==="puddle"){ var dx=(px-o.x)/o.rx, dy=(py-o.y)/o.ry; if(dx*dx+dy*dy<1)zone="puddle"; }
+    else if(o.kind==="card"){ if(px>o.x&&px<o.x+o.w&&py>o.y&&py<o.y+o.h)zone="card"; }
+  }); return zone;
+}
+function obsHeightAt(o){
+  if(o.kind==="puddle"||o.kind==="card")return 0;
+  if(o.kind==="cat")return 0.62; if(o.kind==="crow")return 0.85; if(o.kind==="tire")return 0.42; if(o.kind==="cone")return 0.72;
+  if(o.kind==="rect")return o.height||0.6; return 0.6;
+}
+function impactFX(strength,o){
+  if(strength>1.2)clank(Math.min(8,strength));
+  if(o){ if(o.kind==="cat"&&strength>2.2)addPopup3D("にゃっ！？"); if(o.kind==="crow"&&strength>2.2)addPopup3D("カー！"); if(o.shogi&&strength>3)addPopup3D("王手…？"); }
+}
+var popupSprites=[];
+function addPopup3D(text){
+  var sp=makeLabel(text,1); sp.position.set(can.x,can.y+1.35,can.z); sp.material.color.set(0xffe066); scene.add(sp);
+  popupSprites.push({sp:sp,life:1.1});
+}
+function bounceCircle(o,cx,cz,soft){
+  var dx=can.x-cx, dz=can.z-cz; var d=Math.hypot(dx,dz), min=CAN_R+wr(o.r);
+  if(d===0||d>=min)return; if(can.y>=obsHeightAt(o))return;
+  var nx=dx/d, nz=dz/d; can.x=cx+nx*min; can.z=cz+nz*min;
+  var vn=can.vx*nx+can.vz*nz;
+  if(vn<0){ var rest=soft?0.35:0.62; can.vx-=(1+rest)*vn*nx; can.vz-=(1+rest)*vn*nz; impactFX(-vn,o); }
+}
+function bounceRect(o){
+  if(can.y>=obsHeightAt(o))return;
+  var x0=wx(o.x), x1=wx(o.x+o.w), z0=wz(o.y), z1=wz(o.y+o.h);
+  var cx=Math.max(x0,Math.min(can.x,x1)), cz=Math.max(z0,Math.min(can.z,z1));
+  var dx=can.x-cx, dz=can.z-cz, d2=dx*dx+dz*dz;
+  if(d2>CAN_R*CAN_R)return; var d=Math.sqrt(d2), nx,nz;
+  if(d<0.001){ var l=can.x-x0,r=x1-can.x,t=can.z-z0,b=z1-can.z,m=Math.min(l,r,t,b);
+    if(m===l){nx=-1;nz=0;can.x=x0-CAN_R} else if(m===r){nx=1;nz=0;can.x=x1+CAN_R} else if(m===t){nx=0;nz=-1;can.z=z0-CAN_R} else {nx=0;nz=1;can.z=z1+CAN_R}
+  } else { nx=dx/d; nz=dz/d; can.x=cx+nx*CAN_R; can.z=cz+nz*CAN_R; }
+  var vn=can.vx*nx+can.vz*nz;
+  if(vn<0){ can.vx-=1.62*vn*nx; can.vz-=1.62*vn*nz; impactFX(-vn,o); }
+}
+function canMoving(){ return Math.hypot(can.vx,can.vz)>0.05 || can.y>0.001 || Math.abs(can.vy)>0.05; }
+
+function step(dt){
+  var s=STAGES[stageIdx]; stageTime+=dt;
+  s.obstacles.forEach(function(o){ if(o.kind==="crow"){ o.phase+=dt*o.speed; var t=(Math.sin(o.phase)+1)/2; o._x=o.x1+(o.x2-o.x1)*t; o._y=o.y1+(o.y2-o.y1)*t; } });
+  /* sync crow meshes */
+  obstacleMeshes.forEach(function(g){ var o=g.userData.obs; if(o.kind==="crow"){ g.position.set(wx(o._x),0,wz(o._y)); } });
+  if(canMoving()){
+    /* gravity */
+    can.vy-=GRAV*dt; can.y+=can.vy*dt;
+    if(can.y<=0){ can.y=0; if(can.vy<-2.2){ can.vy=-can.vy*0.42; can.vx*=0.86; can.vz*=0.86; clank(Math.min(8,-can.vy)); spawnConfetti(can.x,0.3,can.z,4,false); } else { can.vy=0; } }
+    var grounded=can.y===0;
+    if(grounded){ var zone=zoneAt(can.x,can.z); var k=zone==="puddle"?0.35:zone==="card"?4.2:1.15; var damp=Math.exp(-k*dt); can.vx*=damp; can.vz*=damp; }
+    can.x+=can.vx*dt; can.z+=can.vz*dt;
+    var sp=Math.hypot(can.vx,can.vz);
+    /* tumble / roll */
+    if(sp>0.05){ var axis=Math.atan2(can.vx,can.vz); can.rx+=Math.cos(axis)*sp*dt/CAN_R*0.9; can.rz-=Math.sin(axis)*sp*dt/CAN_R*0.9; }
+    if(can.y>0){ can.rx+=dt*3.2; can.rz+=dt*1.4; }
+    if(grounded&&sp<0.12&&can.vy===0){ can.vx=0; can.vz=0; }
+    /* walls */
+    if(can.x<-FIELD.x+CAN_R){can.x=-FIELD.x+CAN_R; if(can.vx<0){impactFX(-can.vx,null); can.vx=-can.vx*0.62;}}
+    if(can.x>FIELD.x-CAN_R){can.x=FIELD.x-CAN_R; if(can.vx>0){impactFX(can.vx,null); can.vx=-can.vx*0.62;}}
+    if(can.z<-FIELD.z+CAN_R){can.z=-FIELD.z+CAN_R; if(can.vz<0){impactFX(-can.vz,null); can.vz=-can.vz*0.62;}}
+    if(can.z>FIELD.z-CAN_R){can.z=FIELD.z-CAN_R; if(can.vz>0){impactFX(can.vz,null); can.vz=-can.vz*0.62;}}
+    /* obstacles */
+    s.obstacles.forEach(function(o){
+      if(o.kind==="rect")bounceRect(o);
+      else if(o.kind==="tire"||o.kind==="cone")bounceCircle(o,wx(o.x),wz(o.y),false);
+      else if(o.kind==="cat")bounceCircle(o,wx(o.x),wz(o.y),true);
+      else if(o.kind==="crow")bounceCircle(o,wx(o._x),wz(o._y),false);
+    });
+    /* goal (SEVERE): the can's center must pass through the narrow gold ring (r=0.38) while low.
+       Grazing the rim or landing on the lid plate does NOT count. */
+    var b=s.bin, bx=wx(b.x+36), bz=wz(b.y+36);
+    if(!clearedStage && Math.hypot(can.x-bx,can.z-bz)<0.36 && can.y<0.55){ onGoal(); }
+  }
+  if(timerOn&&!clearedStage){ elapsed+=dt; if(Math.floor(elapsed*4)!==Math.floor((elapsed-dt)*4))refreshHUD(); }
+  placeCan();
+  /* beat visual pulse */
+  var now=performance.now();
+  while(pendingBeats.length&&pendingBeats[0].at<=now){ pendingBeats.shift(); beatPulse=1; el.beatDot.classList.add("on"); setTimeout(function(){el.beatDot.classList.remove("on")},110); }
+  beatPulse=Math.max(0,beatPulse-dt*5);
+  var pulseScale=reduced?1:1+beatPulse*0.045;
+  pulseTargets.forEach(function(g){ g.scale.set(pulseScale,1+ (reduced?0:beatPulse*0.07),pulseScale); });
+  if(binGroup){ var glow=binGroup.getObjectByName("glow"); if(glow)glow.material.opacity=0.22+beatPulse*0.35+Math.sin(stageTime*3)*0.05; binGroup.position.y=reduced?0:Math.abs(Math.sin(stageTime* (musicOn? (Math.PI/beatDur) : 1.5)))*0.02; }
+  /* cat breathing */
+  obstacleMeshes.forEach(function(g){ var o=g.userData.obs; if(o.kind==="cat"){ var br=1+Math.sin(stageTime*1.6+g.position.x)*0.02; g.scale.y=br*(musicOn?pulseScale:1); } });
+  /* confetti / dust */
+  for(var i=confetti.length-1;i>=0;i--){ var p=confetti[i]; p.life-=dt; p.mesh.position.x+=p.vx*dt; p.mesh.position.y+=p.vy*dt; p.mesh.position.z+=p.vz*dt; p.vy-=6*dt; if(p.mesh.position.y<0.03){p.mesh.position.y=0.03;p.vy=0;} p.mesh.rotation.x+=dt*5; p.mesh.rotation.z+=dt*4; p.mesh.material.opacity=Math.max(0,Math.min(1,p.life)); if(p.life<=0){ scene.remove(p.mesh); confetti.splice(i,1); } }
+  for(var j=popupSprites.length-1;j>=0;j--){ var pp=popupSprites[j]; pp.life-=dt; pp.sp.position.y+=dt*0.7; pp.sp.material.opacity=Math.max(0,pp.life); if(pp.life<=0){ scene.remove(pp.sp); popupSprites.splice(j,1); } }
+  /* charge power: fills in ~1s, then ping-pongs back so timing matters */
+  if(charging){ var ct=(performance.now()-chargeStart)/1000; var ph=ct%2; chargePower=ph<1?ph:2-ph; updateGauges(); }
+  if(el.kickBtn)el.kickBtn.style.transform=charging?("scale("+(1+chargePower*0.06)+")"):"";
+  /* can came to rest after a kick -> walk the viewpoint up behind it */
+  if(camMode==="follow"&&!canMoving()&&!clearedStage){ var bs=STAGES[stageIdx]; aimYaw=Math.atan2(wz(bs.bin.y+36)-can.z, wx(bs.bin.x+36)-can.x); camMode="aim"; }
+  /* first-person camera: stand at your feet behind the can; gaze tracks the can in flight */
+  if(camera&&lookCur){
+    var d=aimDir();
+    if(camMode==="follow"){
+      lookCur.lerp(new THREE.Vector3(can.x,can.y+0.3,can.z),Math.min(1,dt*7));
+      camera.lookAt(lookCur);
+    } else {
+      var dp=new THREE.Vector3(can.x-d.x*2.7, 1.55, can.z-d.z*2.7);
+      var dl=new THREE.Vector3(can.x+d.x*3.4, 0.3, can.z+d.z*3.4);
+      if(snapCam){ camera.position.copy(dp); lookCur.copy(dl); snapCam=false; }
+      else { camera.position.lerp(dp,Math.min(1,dt*4.5)); lookCur.lerp(dl,Math.min(1,dt*6)); }
+      camera.lookAt(lookCur);
+    }
+  }
+  updateFoot(dt);
+  updateTrajectory();
+}
+function spawnConfetti(x,y,z,n,isGoal){
+  var colors=[0xe2483d,0xf2b234,0x2e7d5b,0x3f7fbf,0xff8fb2];
+  for(var i=0;i<n;i++){ var a=Math.random()*6.28, v=1+Math.random()*2.6;
+    var m=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.02,0.09), new THREE.MeshBasicMaterial({color:colors[i%5],transparent:true}));
+    m.position.set(x,y,z); scene.add(m);
+    confetti.push({mesh:m,vx:Math.cos(a)*v,vy:isGoal?2.5+Math.random()*2.5:0.8,vz:Math.sin(a)*v,life:0.9+Math.random()*0.5});
+  }
+}
+function onGoal(){
+  clearedStage=true; timerOn=false; can.vx=0; can.vz=0; can.vy=0;
+  charging=false; chargePower=0; if(el.kickBtn){ el.kickBtn.classList.remove("charging"); el.kickBtn.style.transform=""; el.kickBtn.disabled=true; }
+  var s=STAGES[stageIdx]; var bx=wx(s.bin.x+36), bz=wz(s.bin.y+36);
+  can.x=bx; can.z=bz; can.y=0.45; placeCan();
+  cleared[stageIdx]=true;
+  var stars=kicks<=s.par?3:kicks<=s.par+2?2:1;
+  if(stars>bestStars[stageIdx])bestStars[stageIdx]=stars;
+  goalJingle(); spawnConfetti(bx,1.2,bz,30,true);
+  var q=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  showBubble("缶「"+q+"」");
+  setTimeout(function(){
+    var str=""; for(var j=0;j<3;j++)str+= j<stars?"★":'<span class="off">★</span>';
+    el.clearStars.innerHTML=str; el.canQuote.textContent="缶「"+q+"」";
+    var m=Math.floor(elapsed/60),sec=Math.floor(elapsed%60);
+    el.clearResult.textContent=kicks+"キック ・ "+m+":"+(sec<10?"0":"")+sec+(stageIdx===STAGES.length-1&&cleared.every(Boolean)?" ・ 全ステージ制覇！":"");
+    el.nextBtn.textContent=stageIdx===STAGES.length-1?"ステージ1にもどる":"次のステージへ";
+    el.clearPanel.classList.add("show"); refreshHUD(); refreshChips();
+  },650);
+}
+var bubbleTimer=null;
+function showBubble(t){ el.bubble.textContent=t; el.bubble.classList.add("show"); clearTimeout(bubbleTimer); bubbleTimer=setTimeout(hideBubble,2400); }
+function hideBubble(){ el.bubble.classList.remove("show"); }
+
+/* ============ Loft UI ============ */
+function loftWord(d){ return d===0?"地面を転がす":d<12?"低め・転がし気味":d<28?"ふつうの高さ":d<45?"高め・障害物を越えやすい":"かなり高い・山なり"; }
+function updateLoftUI(){
+  el.loftDeg.textContent=loftDeg; el.loftWord.textContent=loftWord(loftDeg);
+  el.loftRange.value=loftDeg;
+  document.querySelectorAll(".preset").forEach(function(b){ b.classList.toggle("current", parseInt(b.getAttribute("data-deg"),10)===loftDeg); });
+  updateGauges(); updateTrajectory();
+}
+el.loftRange.addEventListener("input",function(){ loftDeg=parseInt(this.value,10); audio(); updateLoftUI(); });
+document.querySelectorAll(".preset").forEach(function(b){ b.addEventListener("click",function(){ loftDeg=parseInt(b.getAttribute("data-deg"),10); blip(600+loftDeg*6,0.06,"sine",0.07); updateLoftUI(); }); });
+window.addEventListener("keydown",function(e){
+  if(e.key==="w"||e.key==="W"||e.key==="ArrowUp"){ loftDeg=Math.min(60,loftDeg+3); updateLoftUI(); }
+  if(e.key==="s"||e.key==="S"||e.key==="ArrowDown"){ loftDeg=Math.max(0,loftDeg-3); updateLoftUI(); }
+  if(e.code==="Space"&&!e.repeat){ e.preventDefault(); startCharge(); }
+});
+window.addEventListener("keyup",function(e){
+  if(e.code==="Space"){ e.preventDefault(); releaseCharge(); }
+});
+function updateGauges(){
+  var p=charging?Math.round(chargePower*100):0;
+  el.powerFill.style.width=p+"%"; el.powerVal.textContent=p+"%";
+  el.powerFill.classList.toggle("hot",p>75);
+  el.angleFill.style.width=(loftDeg/60*100)+"%"; el.angleVal.textContent=loftDeg+"°";
+}
+
+/* ============ Aiming / trajectory ============ */
+function aimDir(){ return {x:Math.cos(aimYaw), z:Math.sin(aimYaw)}; }
+function previewPower(){ return charging?chargePower:0.55; }
+function kickVelocity(power,ux,uz){
+  var total=4.2+power*11.5; /* world units / s */
+  var rad=loftDeg*Math.PI/180;
+  var horiz=total*Math.cos(rad), vert=total*Math.sin(rad);
+  return {vx:ux*horiz, vz:uz*horiz, vy:vert, total:total};
+}
+function updateTrajectory(){
+  if(!trajLine)return;
+  if(clearedStage||canMoving()||camMode!=="aim"){ trajLine.visible=false; if(aimArrow)aimArrow.visible=false; return; }
+  var d=aimDir();
+  var v=kickVelocity(previewPower(),d.x,d.z);
+  var pos=trajLine.geometry.attributes.position; var x=can.x,y=can.y+0.3,z=can.z, vx=v.vx,vy=v.vy,vz=v.vz; var dt=0.09;
+  for(var i=0;i<30;i++){ pos.setXYZ(i,x,y,z); vy-=GRAV*dt; x+=vx*dt; z+=vz*dt; y+=vy*dt; if(y<0.15)y=0.15; }
+  pos.needsUpdate=true; trajLine.visible=true;
+  aimArrow.visible=true; aimArrow.position.set(x,Math.max(0.25,y),z); aimArrow.rotation.z=Math.PI; /* point down at landing */
+}
+/* ============ Two-step kick: aim with drag, charge power with hold, release to kick ============ */
+function doKick(power){
+  if(clearedStage||canMoving()||kickAnimT>=0)return;
+  /* the foot swings first; the can launches at the moment of contact (see updateFoot) */
+  pendingKick=power; pendingLaunched=false; kickAnimT=0;
+  kickBase={x:can.x,z:can.z,yaw:aimYaw};
+}
+function launchKick(power){
+  var d={x:Math.cos(kickBase.yaw),z:Math.sin(kickBase.yaw)};
+  var v=kickVelocity(power,d.x,d.z);
+  can.vx=v.vx; can.vz=v.vz; can.vy=v.vy;
+  kicks++; timerOn=true; camMode="follow";
+  blip(150,0.14,"sine",0.2,60); if(loftDeg>=40)blip(500,0.18,"sine",0.08,900);
+  spawnConfetti(can.x,0.25,can.z,5,false); refreshHUD();
+  if(trajLine)trajLine.visible=false; if(aimArrow)aimArrow.visible=false;
+}
+function updateFoot(dt){
+  if(kickAnimT>=0){
+    kickAnimT+=dt/0.34;
+    if(!pendingLaunched&&kickAnimT>=0.38){ launchKick(pendingKick); pendingLaunched=true; }
+    if(kickAnimT>=1)kickAnimT=-1;
+  }
+  if(!footGroup)return;
+  var swinging=kickAnimT>=0;
+  var showF=swinging||(camMode==="aim"&&!clearedStage&&!canMoving());
+  footGroup.visible=showF;
+  if(!showF)return;
+  var bx=swinging?kickBase.x:can.x, bz=swinging?kickBase.z:can.z, byaw=swinging?kickBase.yaw:aimYaw;
+  var fx=Math.cos(byaw), fz=Math.sin(byaw);
+  var back=0.62, lift=0, pitch=0;
+  if(swinging){
+    var t=Math.min(1,kickAnimT);
+    var sw=t<0.38?(1-Math.pow(1-t/0.38,2)):(t<0.62?1:Math.max(0,1-(t-0.62)/0.38));
+    back=0.62-0.46*sw; lift=Math.sin(t*Math.PI)*0.16; pitch=-0.4*sw;
+  } else if(charging){ back=0.62+chargePower*0.22; } /* wind-up: foot pulls back as power charges */
+  footGroup.position.set(bx-fx*back,lift,bz-fz*back);
+  footGroup.rotation.y=-byaw;
+  if(footInner)footInner.rotation.z=pitch;
+}
+function startCharge(){
+  if(clearedStage||canMoving()||charging)return;
+  audio(); charging=true; chargeStart=performance.now(); chargePower=0;
+  el.kickBtn.classList.add("charging"); updateGauges();
+}
+function releaseCharge(){
+  if(!charging)return;
+  charging=false; el.kickBtn.classList.remove("charging"); el.kickBtn.style.transform="";
+  var p=Math.max(0.04,chargePower); chargePower=0; updateGauges();
+  doKick(p);
+}
+function bindInput(){
+  var dom=renderer.domElement;
+  var aimDrag=null;
+  /* Step 1: drag to aim — sideways drag turns your view (direction), vertical drag sets height */
+  dom.addEventListener("pointerdown",function(e){
+    if(clearedStage||canMoving())return; audio();
+    aimDrag={x:e.clientX,y:e.clientY,yaw:aimYaw,loft:loftDeg};
+    try{dom.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  dom.addEventListener("pointermove",function(e){
+    if(!aimDrag)return;
+    var dx=e.clientX-aimDrag.x, dy=e.clientY-aimDrag.y;
+    aimYaw=aimDrag.yaw+dx*0.006; /* drag right = look right */
+    var nl=Math.max(0,Math.min(60,Math.round(aimDrag.loft-dy*0.25))); /* drag up = higher */
+    if(nl!==loftDeg){ loftDeg=nl; updateLoftUI(); }
+  });
+  function endAim(){ aimDrag=null; }
+  dom.addEventListener("pointerup",endAim); dom.addEventListener("pointercancel",endAim);
+  /* Step 2: press & hold the kick button to charge, release to kick */
+  var kb=el.kickBtn;
+  kb.addEventListener("pointerdown",function(e){ e.preventDefault(); startCharge(); });
+  kb.addEventListener("pointerup",function(e){ e.preventDefault(); releaseCharge(); });
+  kb.addEventListener("pointerleave",function(){ releaseCharge(); });
+  kb.addEventListener("pointercancel",function(){ releaseCharge(); });
+  kb.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+}
+
+/* ============ 広告枠（プレースホルダー） ============
+   審査・ID取得が済んだら、下の AD.client に "ca-pub-XXXX..." を入れ、
+   AD.bannerSlot / AD.interstitialSlot に広告ユニットIDを設定してください。
+   loadRealAds() が AdSense スクリプトを読み込み、#adBanner と #adInterSlot の
+   中身を実広告（<ins class="adsbygoogle">）に差し替えます。
+   それまではダミーの枠表示のまま動作します。 */
+var AD={client:"",bannerSlot:"",interstitialSlot:"",seconds:3};
+function loadRealAds(){
+  if(!AD.client)return;
+  var s=document.createElement("script"); s.async=true; s.crossOrigin="anonymous";
+  s.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+AD.client;
+  document.head.appendChild(s);
+  [["adBanner",AD.bannerSlot],["adInterSlot",AD.interstitialSlot]].forEach(function(pair){
+    var host=document.getElementById(pair[0]); if(!host||!pair[1])return;
+    host.innerHTML=""; var ins=document.createElement("ins"); ins.className="adsbygoogle";
+    ins.style.display="block"; ins.setAttribute("data-ad-client",AD.client);
+    ins.setAttribute("data-ad-slot",pair[1]); ins.setAttribute("data-ad-format","auto");
+    ins.setAttribute("data-full-width-responsive","true");
+    host.appendChild(ins); (window.adsbygoogle=window.adsbygoogle||[]).push({});
+  });
+}
+var interTimer=null;
+function showInterstitial(next){
+  var ov=el.adInter, btn=el.adClose, cnt=el.adCount;
+  var remain=AD.seconds;
+  ov.classList.add("show"); btn.disabled=true; btn.textContent="広告を閉じる";
+  cnt.textContent="あと "+remain+" 秒で閉じられます";
+  clearInterval(interTimer);
+  interTimer=setInterval(function(){
+    remain--;
+    if(remain<=0){ clearInterval(interTimer); cnt.textContent="閉じられます"; btn.disabled=false; btn.textContent="✕ 閉じてゲームにもどる"; }
+    else cnt.textContent="あと "+remain+" 秒で閉じられます";
+  },1000);
+  btn.onclick=function(){ clearInterval(interTimer); ov.classList.remove("show"); if(next)next(); };
+}
+
+/* ============ Buttons ============ */
+document.getElementById("resetBtn").addEventListener("click",function(){ blip(520,0.06,"sine",0.07); loadStage(stageIdx); });
+document.getElementById("retryBtn").addEventListener("click",function(){ showInterstitial(function(){ loadStage(stageIdx); }); });
+el.nextBtn.addEventListener("click",function(){ var n=(stageIdx+1)%STAGES.length; showInterstitial(function(){ loadStage(n); }); });
+document.getElementById("soundBtn").addEventListener("click",function(){ soundOn=!soundOn; this.textContent=soundOn?"効果音：ON":"効果音：OFF"; if(soundOn)blip(740,0.07,"sine",0.1); });
+el.musicBtn.addEventListener("click",function(){ if(musicOn)stopMusic(); else startMusic(); });
+
+/* ============ Loop ============ */
+var lastT=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  var dt=Math.min(0.033,(now-lastT)/1000); lastT=now;
+  try{ step(dt); renderer.render(scene,camera); }catch(err){ var b=document.getElementById("errBox"); if(b&&b.style.display!=="block"){b.style.display="block"; b.textContent="描画エラー: "+err.message;} }
+}
+initThree();
+bindInput();
+loadRealAds();
+loadStage(0);
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
